@@ -1,0 +1,1227 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>数字報告</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#27475E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="数字報告">
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1c2730; --sub: #5b6b78; --line: #d8dee4;
+    --main: #27475E; --main-ink: #ffffff; --soft: #e8eef3; --warn: #a15c00; --warn-bg: #fff4e0;
+    --err: #b3261e; --err-bg: #fdeceb; --ok: #1e6b3a; --ok-bg: #e6f4ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12181d; --card: #1c252d; --ink: #e8eef2; --sub: #9fb0bd; --line: #33414d;
+      --main: #6fa3c7; --main-ink: #0e1a22; --soft: #25323d; --warn: #f0b860; --warn-bg: #3a2c12;
+      --err: #ff9a92; --err-bg: #3d1a18; --ok: #8fd3a5; --ok-bg: #173022;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+    font-size: 16px; line-height: 1.6;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  header.bar { background: var(--main); color: var(--main-ink); padding: 14px 16px; font-weight: 700; font-size: 18px; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  h2 { font-size: 16px; margin: 0 0 12px; color: var(--main); }
+  label.block { display: block; font-weight: 700; margin: 14px 0 6px; }
+  label.block:first-child { margin-top: 0; }
+  .hint { color: var(--sub); font-size: 13px; font-weight: 400; display: block; }
+  input, select, textarea, button { font: inherit; color: inherit; }
+  input[type=text], input[type=password], input[type=number], select, textarea {
+    width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card);
+  }
+  textarea { min-height: 88px; resize: vertical; }
+  input:focus, select:focus, textarea:focus, button:focus-visible { outline: 3px solid var(--main); outline-offset: 1px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row .name { flex: 1; font-weight: 700; }
+  .row.sub .name { font-weight: 400; padding-left: 14px; color: var(--sub); }
+  .row input { width: 104px; text-align: right; font-variant-numeric: tabular-nums; }
+  .row .calc { width: 104px; text-align: right; padding-right: 12px; font-variant-numeric: tabular-nums; color: var(--sub); }
+  button { border: 0; border-radius: 12px; padding: 14px 16px; font-weight: 700; cursor: pointer; }
+  button.primary { background: var(--main); color: var(--main-ink); width: 100%; font-size: 17px; }
+  button.ghost { background: var(--soft); color: var(--ink); width: 100%; }
+  button.big { padding: 22px 16px; font-size: 19px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .stack > * + * { margin-top: 10px; }
+  .pair { display: flex; gap: 10px; }
+  .pair > * { flex: 1; }
+  .msg { border-radius: 10px; padding: 10px 12px; margin: 12px 0 0; font-size: 14px; white-space: pre-wrap; }
+  .msg.err { background: var(--err-bg); color: var(--err); }
+  .msg.warn { background: var(--warn-bg); color: var(--warn); }
+  .msg.ok { background: var(--ok-bg); color: var(--ok); }
+  .demo { background: var(--warn-bg); color: var(--warn); text-align: center; font-size: 13px; padding: 6px 12px; }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; }
+  .check input { width: 20px; height: 20px; flex: none; }
+  details summary { cursor: pointer; font-weight: 700; color: var(--main); }
+  .scroll { overflow-x: auto; margin-top: 10px; }
+  table { border-collapse: collapse; font-size: 14px; white-space: nowrap; }
+  th, td { border: 1px solid var(--line); padding: 5px 9px; text-align: right; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--card); }
+  thead th { background: var(--soft); }
+  thead th:first-child { background: var(--soft); }
+  tr.sec td { background: var(--soft); font-weight: 700; text-align: left; }
+  tr.total td { font-weight: 700; border-top: 2px solid var(--main); }
+  td.memo { white-space: pre-wrap; text-align: left; min-width: 160px; }
+  pre.copy { background: var(--soft); border-radius: 10px; padding: 12px; margin: 0; white-space: pre-wrap; word-break: break-all; font-family: inherit; font-size: 15px; }
+  .facility { font-size: 20px; font-weight: 700; }
+  .muted { color: var(--sub); font-size: 14px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+  .tabs button { flex: 1; background: var(--soft); color: var(--ink); padding: 10px 6px; font-size: 14px; }
+  .tabs button[aria-selected=true] { background: var(--main); color: var(--main-ink); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .chips label { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+  .chips input { width: 18px; height: 18px; }
+  .group { margin-top: 10px; }
+  .group .gname { font-weight: 700; font-size: 14px; color: var(--main); }
+  [hidden] { display: none !important; }
+  @media print {
+    header.bar, .demo, .noprint { display: none !important; }
+    body { background: #fff; color: #000; }
+    main { max-width: none; padding: 0; }
+    .card { border: 0; padding: 0; }
+    .scroll { overflow: visible; }
+    table { font-size: 10pt; }
+  }
+</style>
+</head>
+<body>
+<header class="bar">数字報告</header>
+<div class="demo" id="demoBanner" hidden>見本の表示です（架空の数字。送信してもシートには書き込まれません。あいことばは demo）</div>
+
+<main>
+  <!-- 0. 入口 -->
+  <section id="screenHome">
+    <div class="stack">
+      <button class="primary big" id="homeInput">入力する</button>
+      <button class="ghost big" id="homeView">確認する</button>
+    </div>
+    <div class="msg err" id="homeError" hidden></div>
+  </section>
+
+  <!-- 1. 施設を選ぶ -->
+  <section id="screenSelect" hidden>
+    <div class="card">
+      <label class="block" for="facility">施設名</label>
+      <select id="facility"></select>
+
+      <label class="block" for="aikotoba">あいことばは？
+        <span class="hint">※入力すると先月の入力記録を表示できます</span>
+      </label>
+      <input type="password" id="aikotoba" autocomplete="off" autocapitalize="off">
+
+      <label class="check"><input type="checkbox" id="remember" checked> このスマホに、あいことばを覚えさせる</label>
+      <div class="msg err" id="selectError" hidden></div>
+    </div>
+    <div class="stack">
+      <button class="primary" id="goButton">入力へすすむ</button>
+      <button class="ghost" data-home>はじめの画面にもどる</button>
+    </div>
+  </section>
+
+  <!-- 2. 入力する -->
+  <section id="screenInput" hidden>
+    <div class="card">
+      <div class="facility" id="facilityTitle"></div>
+      <label class="block" for="week">報告する週</label>
+      <select id="week"></select>
+    </div>
+
+    <div class="card">
+      <button class="ghost" id="fillButton" hidden>前回の数字を入れる</button>
+      <div class="muted" id="fillNote"></div>
+    </div>
+
+    <div class="card">
+      <h2 id="actualTitle">実績</h2>
+      <div id="actualRows"></div>
+      <div class="msg warn" id="beppyoWarn" hidden></div>
+    </div>
+
+    <div class="card">
+      <h2>月末見込み</h2>
+      <div id="forecastRows"></div>
+      <div class="msg warn" id="mBeppyoWarn" hidden></div>
+    </div>
+
+    <div class="card">
+      <label class="block" for="memo">空室メモ</label>
+      <textarea id="memo" maxlength="500"></textarea>
+    </div>
+
+    <div class="card">
+      <details id="lastMonthBox">
+        <summary id="lastMonthTitle">先月の入力記録</summary>
+        <div id="lastMonthBody"></div>
+      </details>
+    </div>
+
+    <div class="msg err" id="inputError" hidden></div>
+    <div class="stack" style="margin-top:12px">
+      <button class="primary" id="submitButton">この内容で報告する</button>
+      <button class="ghost" data-home>はじめの画面にもどる</button>
+    </div>
+  </section>
+
+  <!-- 3. 報告した -->
+  <section id="screenDone" hidden>
+    <div class="card">
+      <div class="msg ok" id="doneMessage" style="margin-top:0"></div>
+    </div>
+    <div class="card">
+      <h2>コピペ用</h2>
+      <pre class="copy" id="doneText"></pre>
+      <div class="pair" style="margin-top:12px">
+        <button class="primary" data-copy="doneText">コピーする</button>
+        <button class="ghost" data-share-text="doneText">共有する</button>
+      </div>
+      <div class="msg ok" id="doneTextNote" hidden></div>
+    </div>
+    <div class="stack">
+      <button class="ghost" id="againButton">入力画面にもどる</button>
+      <button class="ghost" data-home>はじめの画面にもどる</button>
+    </div>
+  </section>
+
+  <!-- 4. 確認する（あいことば） -->
+  <section id="screenViewGate" hidden>
+    <div class="card">
+      <label class="block" for="viewAikotoba">確認用のあいことばは？
+        <span class="hint">※一度入れると、このスマホが覚えます</span>
+      </label>
+      <input type="password" id="viewAikotoba" autocomplete="off" autocapitalize="off">
+      <div class="msg err" id="viewGateError" hidden></div>
+    </div>
+    <div class="stack">
+      <button class="primary" id="viewGoButton">確認へすすむ</button>
+      <button class="ghost" data-home>はじめの画面にもどる</button>
+    </div>
+  </section>
+
+  <!-- 5. 確認する -->
+  <section id="screenView" hidden>
+    <div class="tabs noprint" role="tablist">
+      <button role="tab" data-tab="trend" aria-selected="true">推移<br>（1施設・6か月）</button>
+      <button role="tab" data-tab="status" aria-selected="false">現状<br>（施設・ベース）</button>
+      <button role="tab" data-tab="text" aria-selected="false">コピペ用<br>（1施設）</button>
+    </div>
+
+    <!-- 推移 -->
+    <div id="tabTrend">
+      <div class="card noprint">
+        <label class="block" for="trendFacility">施設名</label>
+        <select id="trendFacility"></select>
+      </div>
+      <div class="card">
+        <h2 id="trendTitle"></h2>
+        <div class="muted" id="trendSub"></div>
+        <div id="trendBody"></div>
+      </div>
+    </div>
+
+    <!-- 現状 -->
+    <div id="tabStatus" hidden>
+      <div class="card noprint">
+        <div class="chips" id="statusBases"></div>
+        <details style="margin-top:12px">
+          <summary>施設を1つずつ選ぶ</summary>
+          <div id="statusFacilities"></div>
+        </details>
+      </div>
+      <div class="card">
+        <h2 id="statusTitle"></h2>
+        <div class="muted" id="statusSub"></div>
+        <div id="statusBody"></div>
+      </div>
+    </div>
+
+    <!-- コピペ用 -->
+    <div id="tabText" hidden>
+      <div class="card noprint">
+        <label class="block" for="textFacility">施設名</label>
+        <select id="textFacility"></select>
+        <label class="block" for="textWeek">報告の週</label>
+        <select id="textWeek"></select>
+      </div>
+      <div class="card">
+        <pre class="copy" id="viewText"></pre>
+      </div>
+    </div>
+
+    <div class="noprint">
+      <div class="pair" id="tableActions">
+        <button class="primary" id="pdfShareButton">PDFを共有する</button>
+        <button class="ghost" id="pdfSaveButton">PDFを保存する</button>
+      </div>
+      <div class="pair" id="textActions" hidden>
+        <button class="primary" data-copy="viewText">コピーする</button>
+        <button class="ghost" data-share-text="viewText">共有する</button>
+      </div>
+      <div class="msg ok" id="viewNote" hidden></div>
+      <div class="msg ok" id="viewTextNote" hidden></div>
+      <div class="stack" style="margin-top:12px">
+        <button class="ghost" id="viewReload">最新の数字に更新する</button>
+        <button class="ghost" data-home>はじめの画面にもどる</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+'use strict';
+
+/* GASを公開したときのURL（…/exec）をここに入れる。空のあいだは見本（架空の数字）で動く。 */
+const API_URL = 'https://script.google.com/macros/s/AKfycbyQcOR4b2nzE-tz_T9ETt9JeedM4zb1pIcQ7cxLAl8_lrFHjrtZYQtYMPAyKXdnK7mR/exec';
+
+const ACTUAL_FIELDS = [
+  ['keiyakuKosu', '契約済戸数'], ['keiyakuNinzu', '契約済人数'], ['jitsuNyukyo', '実入居人数'],
+  ['beppyo', '別表'], ['parkinson', '(パーキンソン)'], ['gan', '(ガン末)'], ['sonota', '(その他)'],
+  ['nyuin', '入院'], ['nyuinBeppyo', '(内別表)'], ['kaigodo', '平均介護度'],
+  ['koshitsuAki', '個室空室'], ['fufuAki', '夫婦部屋空室'],
+];
+const FORECAST_FIELDS = [
+  ['mKeiyakuKosu', '契約済戸数'], ['mKeiyakuNinzu', '契約済人数'], ['mBeppyo', '別表'],
+  ['mParkinson', '(パーキンソン)'], ['mGan', '(ガン末)'], ['mSonota', '(その他)'],
+];
+const CALCULATED = 'jitsuNyukyo'; // 契約済人数 − 入院。入力させない
+const STORE_FACILITY = 'suuji.facility';
+const STORE_AIKOTOBA = 'suuji.aikotoba';
+const STORE_VIEW_AIKOTOBA = 'suuji.viewAikotoba';
+const STORE_PENDING = 'suuji.pending';
+const NO_BASE = '（ベース未設定）';
+
+const $ = function (id) { return document.getElementById(id); };
+const state = {
+  facilities: null,   // [{name, base}]（init の結果）
+  facility: '', aikotoba: '', context: null, pending: [],
+  viewAikotoba: '', view: null, tab: 'trend', statusSelected: null,
+};
+
+/* ---------- 端末への保存（使えない環境でも動くように包む） ---------- */
+function loadStored(key) { try { return localStorage.getItem(key) || ''; } catch (e) { return ''; } }
+function saveStored(key, value) {
+  try { value ? localStorage.setItem(key, value) : localStorage.removeItem(key); return true; }
+  catch (e) { return false; /* 保存できなくても続ける（呼び出し側で必要なら案内する） */ }
+}
+
+/* ---------- 送り直しの控え ---------- */
+/* 報告ID：同じ内容の送り直し（通信が切れたとき）は同じIDで送り、二重に記録されないようにする */
+function newReportId() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+}
+/* 控えは報告IDごとに別々のキーで持つ（ほかのタブの控えを書き戻しで消さないため）。7日たった控えは捨てる */
+const PENDING_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+const confirmedIds = {}; // 届いたことを確かめられたID（控えを消しそこねても、使い回さない）
+function loadPendingList() {
+  const list = [];
+  list.readable = false; // 端末の保存を読めたかどうか
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (!key || key.indexOf(STORE_PENDING + '.') !== 0) continue;
+      const reportId = key.slice(STORE_PENDING.length + 1);
+      let p = null;
+      try { p = JSON.parse(localStorage.getItem(key)); } catch (e) { p = null; }
+      const valid = p && typeof p.fingerprint === 'string' && typeof p.at === 'number'
+        && /^[A-Za-z0-9-]{16,64}$/.test(reportId) && Date.now() - p.at < PENDING_KEEP_MS;
+      if (valid) list.push({ fingerprint: p.fingerprint, reportId: reportId, at: p.at });
+      else localStorage.removeItem(key);
+    }
+    list.readable = true;
+  } catch (e) { /* 端末の保存が使えないときは、メモリの控えだけで続ける */ }
+  return list;
+}
+/* 同じ内容の控えがあればそのIDを、なければ新しいIDを控えて返す。persisted は端末に控えられたかどうか */
+function reservePending(fingerprint) {
+  // 端末の保存を読めるときは、そこにある控えだけを信じる（ほかのタブが成功を確かめて消した控えを使い回さない）。
+  // メモリの控えを使うのは、端末に控えられなかったもの（読めない・書けない）だけ
+  const stored = loadPendingList();
+  const memory = state.pending.filter(function (p) { return !stored.readable || !p.persisted; });
+  const candidates = stored.concat(memory)
+    .filter(function (p) { return p.fingerprint === fingerprint && !confirmedIds[p.reportId]; })
+    .sort(function (a, b) { return a.at - b.at; });
+  const entry = candidates.length ? candidates[candidates.length - 1] : { fingerprint: fingerprint, reportId: newReportId(), at: Date.now() };
+  // 端末から読んだ控えは書き戻さない（ほかのタブが消した直後の控えを復活させないため）。書くのは新しいIDか、控えそこねていたものだけ
+  const fromStorage = stored.some(function (p) { return p.reportId === entry.reportId; });
+  const persisted = fromStorage || saveStored(STORE_PENDING + '.' + entry.reportId, JSON.stringify({ fingerprint: entry.fingerprint, at: entry.at }));
+  const kept = { fingerprint: entry.fingerprint, reportId: entry.reportId, at: entry.at, persisted: persisted };
+  state.pending = state.pending.filter(function (p) { return p.reportId !== entry.reportId; }).concat([kept]);
+  return { reportId: entry.reportId, persisted: persisted, at: entry.at };
+}
+/* fingerprint は [施設, 週, 数字] の並び。先頭2つ（施設と週）を取り出す */
+function scopeOf(fingerprint) {
+  try { return JSON.stringify(JSON.parse(fingerprint).slice(0, 2)); } catch (e) { return ''; }
+}
+/*
+ * 送信が届いたら、そのIDの控えと、同じ施設・同じ週の「それより古い」控えを消す。
+ * （Aが届いたか分からないままBに直して届いたあと、Aに戻して送るのは「新しい訂正」なので、Aの古いIDを使い回さない）
+ * それより新しい控え（ほかのタブで送信中のものなど）は、届いたか分からないので残す。
+ */
+function clearPending(reportId, fingerprint, at) {
+  const scope = scopeOf(fingerprint);
+  const drop = function (p) { return p.reportId === reportId || (scope && scopeOf(p.fingerprint) === scope && p.at <= at); };
+  confirmedIds[reportId] = true;
+  loadPendingList().concat(state.pending).filter(drop).forEach(function (p) {
+    confirmedIds[p.reportId] = true;
+    saveStored(STORE_PENDING + '.' + p.reportId, '');
+  });
+  saveStored(STORE_PENDING + '.' + reportId, '');
+  state.pending = state.pending.filter(function (p) { return !drop(p); });
+}
+
+/* ---------- 受け口とのやりとり ---------- */
+async function callApi(request) {
+  if (!API_URL) return mockApi(request);
+  let response;
+  try {
+    // text/plain で送る（GASは事前確認つきの通信に応答しないため）
+    response = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(request),
+      redirect: 'follow',
+    });
+  } catch (e) {
+    throw new Error('通信できませんでした。電波の状態を確かめて、もう一度お試しください。');
+  }
+  let data;
+  try { data = await response.json(); } catch (e) { throw new Error('受け口から正しい返事が返ってきませんでした。'); }
+  if (!data || !data.ok) throw new Error((data && data.error) || '処理に失敗しました。');
+  return data;
+}
+
+/* ---------- 画面の切り替え・共通の道具 ---------- */
+const SCREENS = ['screenHome', 'screenSelect', 'screenInput', 'screenDone', 'screenViewGate', 'screenView'];
+/*
+ * 画面を切り替えるたびに進む連番。通信の返事を待つあいだに画面が切り替わっていたら（＝連番が進んでいたら）、
+ * その返事では画面を動かさない（遅れて届いた返事で、入力中の画面を作り直したりしないため）。
+ */
+let navSeq = 0;
+function show(screen) {
+  navSeq += 1;
+  SCREENS.forEach(function (id) { $(id).hidden = id !== screen; });
+  window.scrollTo(0, 0);
+}
+function setMessage(el, text, kind) {
+  el.textContent = text || '';
+  if (kind) el.className = 'msg ' + kind;
+  el.hidden = !text;
+}
+function busy(button, label) {
+  const original = button.textContent;
+  button.disabled = true;
+  button.textContent = label;
+  return function () { button.disabled = false; button.textContent = original; };
+}
+function parseYmd(ymd) { const p = ymd.split('-').map(Number); return { y: p[0], m: p[1], d: p[2] }; }
+function shortDate(ymd) { const t = parseYmd(ymd); return t.m + '/' + t.d; }
+function longDate(ymd) { const t = parseYmd(ymd); return t.y + '年' + t.m + '月' + t.d + '日'; }
+function show0(v) { return (v === null || v === undefined || v === '') ? '—' : String(v); }
+
+/* 施設の選択肢を、ベースごとにまとめて入れる */
+function fillFacilitySelect(select, facilities, placeholder) {
+  select.textContent = '';
+  if (placeholder) select.appendChild(new Option(placeholder, ''));
+  const groups = {};
+  const order = [];
+  facilities.forEach(function (f) {
+    const base = f.base || NO_BASE;
+    if (!groups[base]) { groups[base] = document.createElement('optgroup'); groups[base].label = base; order.push(base); }
+    groups[base].appendChild(new Option(f.name, f.name));
+  });
+  order.forEach(function (base) { select.appendChild(groups[base]); });
+}
+
+async function ensureFacilities() {
+  if (!state.facilities) state.facilities = (await callApi({ action: 'init' })).facilities;
+  return state.facilities;
+}
+
+/* stillValid：待っているあいだに画面や文章が変わっていないかを確かめる関数（変わっていたら、やり直しのコピーはしない） */
+async function copyToClipboard(text, stillValid) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+  } catch (e) { /* 下の方法でやり直す */ }
+  if (stillValid && !stillValid()) return false;
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.appendChild(area);
+  area.select();
+  let done = false;
+  try { done = document.execCommand('copy'); } catch (e) { done = false; }
+  document.body.removeChild(area);
+  return done;
+}
+
+/* ---------- 0. 入口 ---------- */
+async function openInput() {
+  if ($('homeInput').disabled) return;
+  setMessage($('homeError'), '');
+  const nav = navSeq;
+  const done = busy($('homeInput'), '読み込み中…');
+  try {
+    const facilities = await ensureFacilities();
+    if (nav !== navSeq) return;
+    fillFacilitySelect($('facility'), facilities, 'えらんでください');
+    const stored = loadStored(STORE_FACILITY);
+    if (facilities.some(function (f) { return f.name === stored; })) $('facility').value = stored;
+    $('aikotoba').value = loadStored(STORE_AIKOTOBA);
+    setMessage($('selectError'), '');
+    show('screenSelect');
+  } catch (e) {
+    if (nav === navSeq) setMessage($('homeError'), e.message);
+  } finally { done(); }
+}
+
+async function openView() {
+  if ($('homeView').disabled) return;
+  setMessage($('homeError'), '');
+  const stored = loadStored(STORE_VIEW_AIKOTOBA);
+  if (!stored) { setMessage($('viewGateError'), ''); $('viewAikotoba').value = ''; return show('screenViewGate'); }
+  const nav = navSeq;
+  const done = busy($('homeView'), '読み込み中…');
+  try {
+    const applied = await loadView(stored);
+    if (!applied || nav !== navSeq) return;
+    show('screenView');
+  } catch (e) {
+    if (nav !== navSeq) return;
+    // 覚えていたあいことばが通らなかったら、入れ直してもらう
+    $('viewAikotoba').value = '';
+    setMessage($('viewGateError'), e.message);
+    show('screenViewGate');
+  } finally { done(); }
+}
+
+/* ---------- 1. 施設を選ぶ ---------- */
+async function goInput() {
+  const facility = $('facility').value;
+  const aikotoba = $('aikotoba').value.trim();
+  if (!facility) return setMessage($('selectError'), '施設名をえらんでください。');
+  if (!aikotoba) return setMessage($('selectError'), 'あいことばを入れてください。');
+  if ($('goButton').disabled) return; // Enterキーでの二重の開始を防ぐ
+  setMessage($('selectError'), '');
+  const nav = navSeq;
+  const done = busy($('goButton'), '確認中…');
+  try {
+    const context = await callApi({ action: 'context', facility: facility, aikotoba: aikotoba });
+    if (nav !== navSeq) return;
+    state.facility = facility;
+    state.aikotoba = aikotoba;
+    state.context = context;
+    saveStored(STORE_FACILITY, facility);
+    saveStored(STORE_AIKOTOBA, $('remember').checked ? aikotoba : '');
+    renderInput();
+    show('screenInput');
+  } catch (e) {
+    if (nav === navSeq) setMessage($('selectError'), e.message);
+  } finally { done(); }
+}
+
+/* ---------- 2. 入力する ---------- */
+function buildRows(container, fields) {
+  container.textContent = '';
+  fields.forEach(function (f) {
+    const key = f[0];
+    const row = document.createElement('div');
+    row.className = 'row' + (f[1].charAt(0) === '(' ? ' sub' : '');
+    const name = document.createElement('label');
+    name.className = 'name';
+    name.textContent = f[1];
+    row.appendChild(name);
+    if (key === CALCULATED) {
+      const calc = document.createElement('div');
+      calc.className = 'calc';
+      calc.id = 'calc_' + key;
+      calc.textContent = '—';
+      calc.title = '契約済人数 − 入院（自動計算）';
+      row.appendChild(calc);
+    } else {
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.id = 'f_' + key;
+      input.min = '0';
+      if (key === 'kaigodo') { input.max = '5'; input.step = '0.01'; input.inputMode = 'decimal'; }
+      else { input.max = '999'; input.step = '1'; input.inputMode = 'numeric'; }
+      name.htmlFor = input.id;
+      input.addEventListener('input', refreshDerived);
+      row.appendChild(input);
+    }
+    container.appendChild(row);
+  });
+}
+
+function readNumber(key) {
+  const text = $('f_' + key).value.trim();
+  if (text === '') return null;
+  const n = Number(text);
+  return isFinite(n) ? n : null;
+}
+
+function refreshDerived() {
+  const ninzu = readNumber('keiyakuNinzu');
+  const nyuin = readNumber('nyuin');
+  $('calc_' + CALCULATED).textContent = (ninzu !== null && nyuin !== null) ? String(ninzu - nyuin) : '—';
+  setMessage($('beppyoWarn'), breakdownWarning('beppyo', ['parkinson', 'gan', 'sonota']));
+  setMessage($('mBeppyoWarn'), breakdownWarning('mBeppyo', ['mParkinson', 'mGan', 'mSonota']));
+}
+
+/* 別表と内訳の合計が合わないときの注意（送信は止めない） */
+function breakdownWarning(totalKey, partKeys) {
+  const total = readNumber(totalKey);
+  const parts = partKeys.map(readNumber);
+  if (total === null || parts.some(function (p) { return p === null; })) return '';
+  const sum = parts.reduce(function (a, b) { return a + b; }, 0);
+  return sum === total ? '' : '別表（' + total + '）と、内訳の合計（' + sum + '）が合っていません。念のため確かめてください。';
+}
+
+function facilityHeading(name, capacityNinzu) {
+  return '【' + name + '】' + (capacityNinzu ? '　' + capacityNinzu + '名' : '');
+}
+
+function renderInput() {
+  const c = state.context;
+  $('facilityTitle').textContent = facilityHeading(c.facility, c.capacityNinzu);
+
+  const week = $('week');
+  week.textContent = '';
+  c.weeks.forEach(function (w) { week.appendChild(new Option(shortDate(w) + ' の週', w)); });
+  week.value = c.defaultWeek;
+  updateActualTitle();
+
+  buildRows($('actualRows'), ACTUAL_FIELDS);
+  buildRows($('forecastRows'), FORECAST_FIELDS);
+  $('memo').value = '';
+  setMessage($('inputError'), '');
+  refreshDerived();
+  renderLatestNote();
+
+  renderLastMonth();
+  $('lastMonthBox').open = false;
+}
+
+function renderLatestNote() {
+  const latest = state.context.latestRecord;
+  $('fillButton').hidden = !latest;
+  $('fillNote').textContent = latest
+    ? '前回の報告：' + shortDate(latest.week) + ' の週（' + latest.reportedAt + ' に報告）'
+    : 'まだ報告の記録がありません。';
+}
+
+function updateActualTitle() { $('actualTitle').textContent = '実績（' + longDate($('week').value) + ' 時点）'; }
+
+function fillFromLatest() {
+  const latest = state.context && state.context.latestRecord;
+  if (!latest) return;
+  ACTUAL_FIELDS.concat(FORECAST_FIELDS).forEach(function (f) {
+    if (f[0] === CALCULATED) return;
+    const v = latest.values[f[0]];
+    $('f_' + f[0]).value = (v === '' || v === null || v === undefined) ? '' : v;
+  });
+  $('memo').value = latest.values.memo || '';
+  refreshDerived();
+}
+
+/* 項目が行、週が列の表（先月の入力記録） */
+function renderWeekTable(container, records, emptyText) {
+  container.textContent = '';
+  if (!records.length) {
+    const p = document.createElement('p');
+    p.className = 'muted';
+    p.textContent = emptyText;
+    container.appendChild(p);
+    return;
+  }
+  const header = [''].concat(records.map(function (r) { return shortDate(r.week); }));
+  const rows = [];
+  rows.push({ section: '実績' });
+  ACTUAL_FIELDS.forEach(function (f) { rows.push([f[1]].concat(records.map(function (r) { return show0(r.values[f[0]]); }))); });
+  rows.push({ section: '月末見込み' });
+  FORECAST_FIELDS.forEach(function (f) { rows.push([f[1]].concat(records.map(function (r) { return show0(r.values[f[0]]); }))); });
+  rows.push({ section: 'そのほか' });
+  rows.push({ memo: true, cells: ['空室メモ'].concat(records.map(function (r) { return r.values.memo || ''; })) });
+  rows.push(['報告した日時'].concat(records.map(function (r) { return r.reportedAt; })));
+  container.appendChild(buildTable(header, rows));
+}
+
+/* 表をつくる。rows の要素は、配列（ふつうの行）・{section}（区切り）・{memo, cells}・{total, cells} */
+function buildTable(header, rows) {
+  const table = document.createElement('table');
+  const head = table.createTHead().insertRow();
+  header.forEach(function (h) { const th = document.createElement('th'); th.textContent = h; head.appendChild(th); });
+  const body = table.createTBody();
+  rows.forEach(function (row) {
+    const tr = body.insertRow();
+    if (row.section) {
+      tr.className = 'sec';
+      const td = tr.insertCell();
+      td.colSpan = header.length;
+      td.textContent = row.section;
+      return;
+    }
+    const cells = Array.isArray(row) ? row : row.cells;
+    if (row.total) tr.className = 'total';
+    cells.forEach(function (cell, i) {
+      const td = tr.insertCell();
+      td.textContent = cell;
+      if (row.memo && i > 0) td.className = 'memo';
+    });
+  });
+  const wrap = document.createElement('div');
+  wrap.className = 'scroll';
+  wrap.appendChild(table);
+  return wrap;
+}
+
+function collectValues() {
+  const values = {};
+  const missing = [];
+  ACTUAL_FIELDS.forEach(function (f) { collectOne(f, '', values, missing); });
+  FORECAST_FIELDS.forEach(function (f) { collectOne(f, '月末見込みの', values, missing); });
+  if (missing.length) throw new Error('まだ入っていない、または正しくない数字があります：\n' + missing.join('、'));
+  // 受け口（GAS）と同じ確かめ
+  if (values.nyuin > values.keiyakuNinzu) throw new Error('「入院」が「契約済人数」より多くなっています。');
+  if (values.beppyo > values.keiyakuNinzu) throw new Error('「別表」が「契約済人数」より多くなっています。');
+  if (values.nyuinBeppyo > values.nyuin) throw new Error('「(内別表)」が「入院」より多くなっています。');
+  if (values.nyuinBeppyo > values.beppyo) throw new Error('「(内別表)」が「別表」より多くなっています。');
+  if (values.mBeppyo > values.mKeiyakuNinzu) throw new Error('月末見込みの「別表」が「契約済人数」より多くなっています。');
+  values.memo = $('memo').value.trim();
+  return values;
+}
+function collectOne(f, prefix, values, missing) {
+  const key = f[0];
+  if (key === CALCULATED) return;
+  const n = readNumber(key);
+  const twoDecimals = n !== null && Math.abs(n * 100 - Math.round(n * 100)) < 1e-6; // 平均介護度は小数第2位まで
+  const ok = n !== null && n >= 0 && (key === 'kaigodo' ? (n <= 5 && twoDecimals) : (n <= 999 && Math.floor(n) === n));
+  if (ok) values[key] = n; else missing.push(prefix + f[1]);
+}
+
+async function submitReport() {
+  let values;
+  try { values = collectValues(); } catch (e) { return setMessage($('inputError'), e.message); }
+  setMessage($('inputError'), '');
+  const week = $('week').value;
+  // 内容が前の送信（失敗したもの）と同じなら同じ報告IDで送り直す。内容を変えたら新しいIDにする。
+  // 届いたか分からないままアプリを開き直しても同じIDで送り直せるよう、送る前に端末へ控える（あいことばは含めない）
+  // 送信をはじめた時点の施設・あいことば・画面の中身を控える（返事が来るまでに別の施設へ移っても取り違えないため）
+  const context = state.context;
+  const facility = state.facility;
+  const aikotoba = state.aikotoba;
+  const fingerprint = JSON.stringify([facility, week, values]);
+  const reserved = reservePending(fingerprint);
+  const done = busy($('submitButton'), '送信中…');
+  state.sending = true; // 送信中は、ほかの画面へ移らせない
+  try {
+    const result = await callApi({ action: 'submit', facility: facility, aikotoba: aikotoba, week: week, values: values, reportId: reserved.reportId });
+    clearPending(reserved.reportId, fingerprint, reserved.at); // 届いたので、次の送信は「出し直し」として新しい行になる
+    state.view = null; // 確認画面は次に開いたとき読み直す
+    if (state.context !== context) return; // 念のため：入力の対象が変わっていたら、いまの画面には手を付けない
+    // コピペ用と完了の表示は、受け口が実際に保存した値でつくる。
+    // 「前回の報告」と先月の表は、完了を出したあとで、受け口から読み直す（待たない。下の refreshHistory）
+    refreshHistory(context, facility, aikotoba);
+    $('doneMessage').textContent = '報告しました。\n報告した日時：' + result.reportedAt + '\n報告予定日：' + shortDate(result.week) + ' の週';
+    $('doneText').textContent = buildCopyText(context.facility, context.capacityNinzu, result.week, result.values);
+    setMessage($('doneTextNote'), '');
+    show('screenDone');
+  } catch (e) {
+    if (state.context !== context) return;
+    // 端末に控えられなかったとき（プライベートブラウズなど）は、開き直すと二重に記録されうるので案内する
+    setMessage($('inputError'), e.message + (reserved.persisted ? '' : '\n※アプリを開き直さずに、このままもう一度「この内容で報告する」を押してください。'));
+  } finally { state.sending = false; done(); }
+}
+
+/*
+ * 報告のあと、「前回の報告」と先月の表を受け口から読み直す。
+ * 画面の値を手もとで差し替えないのは、古い報告IDの送り直しで、ほかの端末の訂正より古い値に戻さないため。
+ * 読み直せなかったとき・入力の対象が変わっていたときは、画面をそのままにする。
+ */
+let historySeq = 0; // 読み直しの連番。あとから始めた読み直しがあれば、先の返事は使わない
+async function refreshHistory(context, facility, aikotoba) {
+  const seq = ++historySeq;
+  try {
+    const fresh = await callApi({ action: 'context', facility: facility, aikotoba: aikotoba });
+    if (state.context !== context || seq !== historySeq) return;
+    context.latestRecord = fresh.latestRecord;
+    context.lastMonth = fresh.lastMonth; // 画面を開いたまま月をまたいだときは、先月の見出しごと替える
+    context.lastMonthRecords = fresh.lastMonthRecords;
+    renderLatestNote();
+    renderLastMonth();
+  } catch (e) { /* そのままにする */ }
+}
+
+function renderLastMonth() {
+  const c = state.context;
+  $('lastMonthTitle').textContent = '先月（' + Number(c.lastMonth.split('-')[1]) + '月）の入力記録';
+  renderWeekTable($('lastMonthBody'), c.lastMonthRecords, '先月の記録はまだありません。');
+}
+
+/* コピペ用の文章（もとのシートの「コピペ用」と同じ並び） */
+function buildCopyText(facility, capacityNinzu, week, values) {
+  const lines = [];
+  lines.push(facilityHeading(facility, capacityNinzu));
+  lines.push('');
+  lines.push('◇' + longDate(week) + ' 時点');
+  ACTUAL_FIELDS.forEach(function (f) { lines.push(f[1] + ' ' + show0(values[f[0]])); });
+  lines.push('');
+  lines.push('◇月末見込み');
+  FORECAST_FIELDS.forEach(function (f) { lines.push(f[1] + ' ' + show0(values[f[0]])); });
+  lines.push('備考(空室メモ) ' + (values.memo || ''));
+  return lines.join('\n');
+}
+
+/* ---------- 5. 確認する ---------- */
+/* 確認用の数字を読み込む。あとから始めた読み込みがあれば、先の返事は使わない（false を返す） */
+let viewSeq = 0;
+async function loadView(aikotoba) {
+  const seq = ++viewSeq;
+  const view = await callApi({ action: 'view', aikotoba: aikotoba });
+  if (seq !== viewSeq) return false;
+  state.viewAikotoba = aikotoba;
+  state.view = view;
+  saveStored(STORE_VIEW_AIKOTOBA, aikotoba);
+  if (!state.statusSelected) {
+    state.statusSelected = {};
+    view.facilities.forEach(function (f) { state.statusSelected[f.name] = true; });
+  }
+  renderViewControls();
+  renderView();
+  return true;
+}
+
+async function goView() {
+  const aikotoba = $('viewAikotoba').value.trim();
+  if (!aikotoba) return setMessage($('viewGateError'), 'あいことばを入れてください。');
+  if ($('viewGoButton').disabled) return; // Enterキーでの二重の開始を防ぐ
+  setMessage($('viewGateError'), '');
+  const nav = navSeq;
+  const done = busy($('viewGoButton'), '確認中…');
+  try {
+    const applied = await loadView(aikotoba);
+    if (!applied || nav !== navSeq) return;
+    show('screenView');
+  } catch (e) {
+    if (nav === navSeq) setMessage($('viewGateError'), e.message);
+  } finally { done(); }
+}
+
+function viewFacility(name) {
+  return state.view.facilities.filter(function (f) { return f.name === name; })[0] || null;
+}
+function basesOf(facilities) {
+  const list = [];
+  facilities.forEach(function (f) { const b = f.base || NO_BASE; if (list.indexOf(b) < 0) list.push(b); });
+  return list;
+}
+
+function renderViewControls() {
+  const facilities = state.view.facilities;
+  const keep = function (select) {
+    const before = select.value;
+    fillFacilitySelect(select, facilities, '');
+    if (facilities.some(function (f) { return f.name === before; })) select.value = before;
+    else {
+      const stored = loadStored(STORE_FACILITY);
+      if (facilities.some(function (f) { return f.name === stored; })) select.value = stored;
+    }
+  };
+  keep($('trendFacility'));
+  keep($('textFacility'));
+  fillTextWeeks();
+
+  // 現状：ベースごとのチェックと、施設ごとのチェック
+  const bases = $('statusBases');
+  bases.textContent = '';
+  const list = $('statusFacilities');
+  list.textContent = '';
+  basesOf(facilities).forEach(function (base) {
+    const members = facilities.filter(function (f) { return (f.base || NO_BASE) === base; });
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = members.every(function (f) { return state.statusSelected[f.name]; });
+    box.addEventListener('change', function () {
+      members.forEach(function (f) { state.statusSelected[f.name] = box.checked; });
+      renderViewControls();
+      renderView();
+    });
+    label.appendChild(box);
+    label.appendChild(document.createTextNode(base + '（' + members.length + '）'));
+    bases.appendChild(label);
+
+    const group = document.createElement('div');
+    group.className = 'group';
+    const gname = document.createElement('div');
+    gname.className = 'gname';
+    gname.textContent = base;
+    group.appendChild(gname);
+    const chips = document.createElement('div');
+    chips.className = 'chips';
+    members.forEach(function (f) {
+      const l = document.createElement('label');
+      const b = document.createElement('input');
+      b.type = 'checkbox';
+      b.checked = !!state.statusSelected[f.name];
+      b.addEventListener('change', function () {
+        state.statusSelected[f.name] = b.checked;
+        box.checked = members.every(function (m) { return state.statusSelected[m.name]; });
+        renderView();
+      });
+      l.appendChild(b);
+      l.appendChild(document.createTextNode(f.name));
+      chips.appendChild(l);
+    });
+    group.appendChild(chips);
+    list.appendChild(group);
+  });
+}
+
+function fillTextWeeks() {
+  const f = viewFacility($('textFacility').value);
+  const select = $('textWeek');
+  select.textContent = '';
+  const records = f ? f.records.slice().reverse() : [];
+  records.forEach(function (r) { select.appendChild(new Option(shortDate(r.week) + ' の週（' + r.reportedAt + ' に報告）', r.week)); });
+  if (!records.length) select.appendChild(new Option('報告がまだありません', ''));
+}
+
+function setTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === tab)); });
+  $('tabTrend').hidden = tab !== 'trend';
+  $('tabStatus').hidden = tab !== 'status';
+  $('tabText').hidden = tab !== 'text';
+  $('tableActions').hidden = tab === 'text';
+  $('textActions').hidden = tab !== 'text';
+  setMessage($('viewNote'), '');
+  setMessage($('viewTextNote'), '');
+  renderView();
+}
+
+/*
+ * 確認画面の表示を作り直すたびに進む連番（タブ・施設・ベースを変えたとき、数字を読み直したとき）。
+ * PDF・コピー・文章共有は、待っているあいだにこれか navSeq が進んでいたら、古い内容なので続けない。
+ */
+let renderSeq = 0;
+function opToken() { return navSeq + ':' + renderSeq; }
+function renderView() {
+  renderSeq += 1;
+  if (!state.view) return;
+  if (state.tab === 'trend') renderModel(trendModel(), 'trend');
+  else if (state.tab === 'status') renderModel(statusModel(), 'status');
+  else renderViewText();
+}
+
+function renderModel(model, prefix) {
+  $(prefix + 'Title').textContent = model.title;
+  $(prefix + 'Sub').textContent = model.subtitle;
+  const body = $(prefix + 'Body');
+  body.textContent = '';
+  if (model.empty) {
+    const p = document.createElement('p');
+    p.className = 'muted';
+    p.textContent = model.empty;
+    body.appendChild(p);
+    return;
+  }
+  body.appendChild(buildTable(model.header, model.rows.map(function (cells, i) {
+    return (model.totalRow && i === model.rows.length - 1) ? { total: true, cells: cells } : cells;
+  })));
+}
+
+/* 推移：1施設の直近6か月。各月は、その月でいちばん新しい週の報告 */
+function trendModel() {
+  const f = viewFacility($('trendFacility').value);
+  const months = state.view.months;
+  if (!f) return { title: '推移', subtitle: '', empty: '施設をえらんでください。' };
+  const pick = months.map(function (ym) {
+    const inMonth = f.records.filter(function (r) { return r.week.slice(0, 7) === ym; });
+    return inMonth.length ? inMonth[inMonth.length - 1] : null;
+  });
+  const title = facilityHeading(f.name, f.capacityNinzu) + ' 直近6か月の推移';
+  const subtitle = '各月の数字は、その月でいちばん新しい週の報告です。' + longDate(state.view.today) + ' 時点';
+  if (pick.every(function (r) { return !r; })) return { title: title, subtitle: subtitle, empty: 'この6か月の報告がまだありません。' };
+  const header = ['項目'].concat(months.map(function (ym) { return Number(ym.slice(5, 7)) + '月'; }));
+  const rows = [];
+  rows.push(['報告の週'].concat(pick.map(function (r) { return r ? shortDate(r.week) : '—'; })));
+  ACTUAL_FIELDS.forEach(function (fld) {
+    rows.push([fld[1]].concat(pick.map(function (r) { return r ? show0(r.values[fld[0]]) : '—'; })));
+  });
+  return { title: title, subtitle: subtitle, header: header, rows: rows, fileName: '数字報告_推移_' + f.name + '_' + state.view.today };
+}
+
+/* 現状：選んだ施設の、いちばん新しい報告を横並びにする */
+const STATUS_COLUMNS = [
+  ['keiyakuKosu', '契約済\n戸数'], ['keiyakuNinzu', '契約済\n人数'], ['jitsuNyukyo', '実入居\n人数'],
+  ['beppyo', '別表'], ['nyuin', '入院'], ['kaigodo', '平均\n介護度'], ['koshitsuAki', '個室\n空室'], ['fufuAki', '夫婦部屋\n空室'],
+  ['mKeiyakuKosu', '月末見込み\n契約済戸数'],
+];
+function statusModel() {
+  const selected = state.view.facilities.filter(function (f) { return state.statusSelected[f.name]; });
+  const title = '施設の現状（' + selected.length + '施設）';
+  const subtitle = '各施設の、いちばん新しい週の報告です。' + longDate(state.view.today) + ' 時点';
+  if (!selected.length) return { title: title, subtitle: subtitle, empty: '施設またはベースをえらんでください。' };
+  const header = ['施設', 'ベース', '報告の週', '満床\n戸数'].concat(STATUS_COLUMNS.map(function (c) { return c[1]; }));
+  const sums = STATUS_COLUMNS.map(function () { return 0; });
+  const counts = STATUS_COLUMNS.map(function () { return 0; }); // 足せた施設の数（0なら合計は「—」）
+  let capacitySum = 0;
+  let capacityCount = 0;
+  let reported = 0;
+  const firstYm = state.view.months[0];
+  const rows = selected.map(function (f) {
+    const r = f.latest || null; // いちばん新しい週の報告（6か月より前でも出す）
+    // 満床戸数の合計も、ほかの列と同じく、報告のあった施設だけを足す
+    if (r && typeof f.capacityKosu === 'number') { capacitySum += f.capacityKosu; capacityCount += 1; }
+    if (r) reported += 1;
+    // 6か月より前の報告は、年から書いて古いことが分かるようにする
+    const weekLabel = !r ? '未報告' : (r.week.slice(0, 7) < firstYm ? r.week.replace(/-/g, '/') + '（更新なし）' : shortDate(r.week));
+    return [f.name, f.base || '—', weekLabel, show0(f.capacityKosu)].concat(STATUS_COLUMNS.map(function (c, i) {
+      const v = r ? r.values[c[0]] : null;
+      if (typeof v === 'number') { sums[i] += v; counts[i] += 1; }
+      return show0(v);
+    }));
+  });
+  // 合計の行（報告のあった施設だけを足す。平均介護度は足せないので出さない）
+  const totalLabel = reported === selected.length ? '合計' : '合計（報告のあった施設）';
+  rows.push([totalLabel, '', reported + '/' + selected.length + ' 報告', capacityCount ? String(capacitySum) : '—'].concat(STATUS_COLUMNS.map(function (c, i) {
+    return c[0] === 'kaigodo' ? '' : (counts[i] ? String(sums[i]) : '—');
+  })));
+  const bases = basesOf(selected);
+  return {
+    title: title, subtitle: subtitle, header: header, rows: rows, totalRow: true,
+    fileName: '数字報告_現状_' + (bases.length === 1 ? bases[0] + '_' : '') + state.view.today,
+  };
+}
+
+function renderViewText() {
+  const f = viewFacility($('textFacility').value);
+  const week = $('textWeek').value;
+  const record = f ? f.records.filter(function (r) { return r.week === week; })[0] : null;
+  $('viewText').textContent = record ? buildCopyText(f.name, f.capacityNinzu, record.week, record.values) : '報告がまだありません。';
+  $('textActions').querySelectorAll('button').forEach(function (b) { b.disabled = !record; });
+}
+
+/* ---------- PDF・共有 ---------- */
+function currentModel() { return state.tab === 'trend' ? trendModel() : statusModel(); }
+
+async function fetchPdf() {
+  const model = currentModel();
+  if (model.empty) throw new Error(model.empty);
+  if (!API_URL) return null; // 見本ではPDFを作れない（呼び出し側で印刷に切り替える）
+  const result = await callApi({
+    action: 'pdf', aikotoba: state.viewAikotoba,
+    table: { title: model.title, subtitle: model.subtitle, header: model.header, rows: model.rows, fileName: model.fileName },
+  });
+  const bytes = Uint8Array.from(atob(result.base64), function (ch) { return ch.charCodeAt(0); });
+  return new File([bytes], result.fileName + '.pdf', { type: 'application/pdf' });
+}
+
+function saveFile(file) {
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = file.name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+}
+
+async function pdfAction(button, share) {
+  setMessage($('viewNote'), '');
+  if (button.disabled) return;
+  const token = opToken();
+  const done = busy(button, 'PDFを作成中…');
+  try {
+    const file = await fetchPdf();
+    if (token !== opToken()) return; // 作っているあいだに画面を離れたら、共有も保存もしない
+    if (!file) { window.print(); return; }
+    if (share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: file.name }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; /* 取り消し以外の失敗は、下で保存に切り替える */ }
+      if (token !== opToken()) return;
+    }
+    saveFile(file);
+    setMessage($('viewNote'), share ? '共有の画面を出せなかったため、PDFを保存しました。' : 'PDFを保存しました。', 'ok');
+  } catch (e) {
+    if (token === opToken()) setMessage($('viewNote'), e.message, 'err');
+  } finally { done(); }
+}
+
+/*
+ * 文章のコピー・共有は、1つずつ行う（前の操作が終わるまで、次を受け付けない）。
+ * 待っているあいだに画面や文章が変わったら、そのあとのコピーや通知はしない（古い文章でクリップボードを上書きしないため）。
+ */
+let textBusy = false;
+async function shareTextFrom(sourceId, noteEl) {
+  if (textBusy) return;
+  textBusy = true;
+  const token = opToken();
+  const text = $(sourceId).textContent;
+  const stillValid = function () { return token === opToken() && $(sourceId).textContent === text; };
+  try {
+    if (navigator.share) {
+      try { await navigator.share({ text: text }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+      if (!stillValid()) return;
+    }
+    const copied = await copyToClipboard(text, stillValid);
+    if (!stillValid()) return;
+    setMessage(noteEl, copied ? '共有の画面を出せなかったため、コピーしました。LINEなどに貼り付けてください。' : '共有できませんでした。上の文章を長押しして、コピーしてください。', copied ? 'ok' : 'err');
+  } finally { textBusy = false; }
+}
+
+async function copyTextFrom(sourceId, noteEl) {
+  if (textBusy) return;
+  textBusy = true;
+  const token = opToken();
+  const text = $(sourceId).textContent;
+  const stillValid = function () { return token === opToken() && $(sourceId).textContent === text; };
+  try {
+    const copied = await copyToClipboard(text, stillValid);
+    if (!stillValid()) return;
+    setMessage(noteEl, copied ? 'コピーしました。LINEなどに貼り付けてください。' : 'コピーできませんでした。上の文章を長押しして、コピーしてください。', copied ? 'ok' : 'err');
+  } finally { textBusy = false; }
+}
+
+/* ---------- 見本（API_URLが空のとき。施設名も数字もすべて架空） ---------- */
+const MOCK_FACILITIES = [
+  { name: 'みほん東', base: 'あおベース', capacityKosu: 30, capacityNinzu: 32 },
+  { name: 'みほん西', base: 'あおベース', capacityKosu: 40, capacityNinzu: 40 },
+  { name: 'みほん南', base: 'みどりベース', capacityKosu: 50, capacityNinzu: 54 },
+  { name: 'みほん北', base: 'みどりベース', capacityKosu: 45, capacityNinzu: 45 },
+];
+const mockDb = []; // {facility, week, reportedAt, values}
+function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function mockMonday(d) { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate()); m.setDate(m.getDate() - (m.getDay() + 6) % 7); return m; }
+function mockSeed() {
+  if (mockDb.length) return;
+  const start = mockMonday(new Date());
+  MOCK_FACILITIES.forEach(function (f, fi) {
+    if (fi === 3) return; // 1施設は「未報告」の見本にする
+    for (let i = 26; i >= 1; i--) {
+      const d = new Date(start); d.setDate(d.getDate() - 7 * i);
+      const kosu = Math.max(5, f.capacityKosu - 4 - Math.floor(i / 2) - fi);
+      const v = {
+        keiyakuKosu: kosu, keiyakuNinzu: kosu, beppyo: 2 + fi, parkinson: 1, gan: fi, sonota: 1,
+        nyuin: 1, nyuinBeppyo: 0, kaigodo: 2.4 + fi / 10, koshitsuAki: f.capacityKosu - kosu, fufuAki: 0,
+        mKeiyakuKosu: kosu + 1, mKeiyakuNinzu: kosu + 1, mBeppyo: 2 + fi, mParkinson: 1, mGan: fi, mSonota: 1,
+        memo: i === 1 ? '見本のメモ' : '',
+      };
+      v.jitsuNyukyo = v.keiyakuNinzu - v.nyuin;
+      mockDb.push({ facility: f.name, week: ymd(d), reportedAt: ymd(d).replace(/-/g, '/') + ' 10:15', values: v });
+    }
+  });
+}
+function mockShiftYm(ym, delta) {
+  const total = Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1 + delta;
+  return Math.floor(total / 12) + '-' + ('0' + (total % 12 + 1)).slice(-2);
+}
+async function mockApi(request) {
+  await new Promise(function (r) { setTimeout(r, 250); });
+  mockSeed();
+  const now = new Date();
+  const today = ymd(now);
+  if (request.action === 'init') return { ok: true, facilities: MOCK_FACILITIES.map(function (f) { return { name: f.name, base: f.base }; }) };
+  if (request.aikotoba !== 'demo') throw new Error('あいことばが違います。');
+  const latestPerWeek = function (name) {
+    const best = {};
+    mockDb.forEach(function (r) { if (r.facility === name) best[r.week] = r; });
+    return Object.keys(best).sort().map(function (w) { return best[w]; });
+  };
+  if (request.action === 'view') {
+    const fromYm = mockShiftYm(today.slice(0, 7), -5);
+    const months = [0, 1, 2, 3, 4, 5].map(function (i) { return mockShiftYm(fromYm, i); });
+    return {
+      ok: true, today: today, months: months,
+      facilities: MOCK_FACILITIES.map(function (f) {
+        const all = latestPerWeek(f.name);
+        return Object.assign({}, f, {
+          records: all.filter(function (r) { return r.week.slice(0, 7) >= fromYm; }),
+          latest: all.length ? all[all.length - 1] : null,
+        });
+      }),
+    };
+  }
+  const f = MOCK_FACILITIES.filter(function (m) { return m.name === request.facility; })[0];
+  if (!f) throw new Error('施設名が違います。');
+  const weeks = [];
+  for (let i = 0; i <= 7; i++) { const d = mockMonday(now); d.setDate(d.getDate() - 7 * i); weeks.push(ymd(d)); }
+  if (request.action === 'context') {
+    const records = latestPerWeek(f.name);
+    const lastYm = mockShiftYm(today.slice(0, 7), -1);
+    return {
+      ok: true, facility: f.name, capacityKosu: f.capacityKosu, capacityNinzu: f.capacityNinzu,
+      weeks: weeks, defaultWeek: weeks[0], lastMonth: lastYm,
+      lastMonthRecords: records.filter(function (r) { return r.week.slice(0, 7) === lastYm; }),
+      latestRecord: records.length ? records[records.length - 1] : null,
+    };
+  }
+  if (request.action === 'submit') {
+    const stamp = today.replace(/-/g, '/') + ' ' + ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+    const values = Object.assign({ jitsuNyukyo: request.values.keiyakuNinzu - request.values.nyuin }, request.values);
+    mockDb.push({ facility: f.name, week: request.week, reportedAt: stamp, values: values });
+    return { ok: true, reportedAt: stamp, week: request.week, values: values };
+  }
+  throw new Error('見本では対応していない操作です。');
+}
+
+/* ---------- はじまり ---------- */
+$('homeInput').addEventListener('click', openInput);
+$('homeView').addEventListener('click', openView);
+$('goButton').addEventListener('click', goInput);
+$('aikotoba').addEventListener('keydown', function (e) { if (e.key === 'Enter') goInput(); });
+$('week').addEventListener('change', updateActualTitle);
+$('fillButton').addEventListener('click', fillFromLatest);
+$('submitButton').addEventListener('click', submitReport);
+$('againButton').addEventListener('click', function () { show('screenInput'); });
+$('viewGoButton').addEventListener('click', goView);
+$('viewAikotoba').addEventListener('keydown', function (e) { if (e.key === 'Enter') goView(); });
+$('trendFacility').addEventListener('change', renderView);
+$('textFacility').addEventListener('change', function () { fillTextWeeks(); renderView(); });
+$('textWeek').addEventListener('change', renderView);
+$('pdfShareButton').addEventListener('click', function () { pdfAction($('pdfShareButton'), true); });
+$('pdfSaveButton').addEventListener('click', function () { pdfAction($('pdfSaveButton'), false); });
+$('viewReload').addEventListener('click', async function () {
+  if ($('viewReload').disabled) return;
+  const nav = navSeq;
+  const done = busy($('viewReload'), '読み込み中…');
+  try {
+    const applied = await loadView(state.viewAikotoba);
+    if (applied && nav === navSeq) setMessage($('viewNote'), '最新の数字に更新しました。', 'ok');
+  }
+  catch (e) { if (nav === navSeq) setMessage($('viewNote'), e.message, 'err'); }
+  finally { done(); }
+});
+document.querySelectorAll('.tabs button').forEach(function (b) { b.addEventListener('click', function () { setTab(b.dataset.tab); }); });
+document.querySelectorAll('[data-home]').forEach(function (b) {
+  b.addEventListener('click', function () { if (!state.sending) show('screenHome'); });
+});
+document.querySelectorAll('[data-copy]').forEach(function (b) {
+  b.addEventListener('click', function () { copyTextFrom(b.dataset.copy, $(b.dataset.copy + 'Note')); });
+});
+document.querySelectorAll('[data-share-text]').forEach(function (b) {
+  b.addEventListener('click', function () { shareTextFrom(b.dataset.shareText, $(b.dataset.shareText + 'Note')); });
+});
+$('demoBanner').hidden = !!API_URL;
+</script>
+</body>
+</html>
